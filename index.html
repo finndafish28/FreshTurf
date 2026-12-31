@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FreshTurf — Quest Apps, VR Ports & Mods</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=VT323&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --grass:#6abe30; --grass-dark:#4a8f1f; --grass-light:#8fe06a;
+    --dirt:#8a5a33;
+    --slot:#8b8b8b; --slot-dark:#373737; --slot-light:#ffffff;
+    --panel:#c6c6c6; --ink:#1e1e1e; --dim:#4a4a4a;
+    --gold:#ffff54; --red:#ff5555; --cyan:#55ffff; --green-btn:#5b9c2e;
+  }
+  *{box-sizing:border-box; margin:0; padding:0; image-rendering:pixelated;}
+  html{scroll-behavior:smooth;}
+  body{
+    font-family:'VT323',monospace; font-size:20px; color:#fff;
+    min-height:100vh; overflow-x:hidden; cursor:crosshair;
+    background-color:#6b4423;
+  }
+  ::selection{background:var(--grass); color:#fff;}
+
+  /* ---------- header: grass block at the very top ---------- */
+  header{position:relative; text-align:center; padding:58px 16px 64px; z-index:2; overflow:hidden;}
+  #turf{position:absolute; inset:0; width:100%; height:100%; z-index:-1;}
+  .slime{position:absolute; bottom:8px; left:8%; width:36px; height:30px; z-index:3; cursor:pointer; transition:transform .12s;}
+  .slime:active{transform:scaleY(.55) scaleX(1.25);}
+  .logo-wrap{position:relative; display:inline-block;}
+  .logo{
+    font-family:'Press Start 2P',monospace; font-size:clamp(30px,8vw,62px);
+    letter-spacing:3px; color:#e8e8e8; line-height:1.15;
+    text-shadow:5px 5px 0 #3f3f3f, 10px 10px 0 rgba(0,0,0,.4);
+  }
+  .logo .fresh{color:var(--grass-light); text-shadow:5px 5px 0 var(--grass-dark), 10px 10px 0 rgba(0,0,0,.4);}
+  .splash{
+    position:absolute; right:-14px; bottom:-16px; transform:rotate(-14deg);
+    font-family:'Press Start 2P',monospace; font-size:clamp(10px,2.4vw,15px);
+    color:var(--gold); text-shadow:3px 3px 0 #3f3f00; white-space:nowrap;
+    animation:splashPulse .45s ease-in-out infinite alternate; pointer-events:none;
+  }
+  @keyframes splashPulse{from{scale:1}to{scale:1.09}}
+  .tagline{font-size:25px; color:#fff; margin-top:34px; letter-spacing:1px; text-shadow:2px 2px 0 rgba(0,0,0,.55);}
+  .tagline b{color:var(--cyan); font-weight:normal;}
+
+
+  /* ---------- controls: MC buttons ---------- */
+  .controls{
+    position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:28px 16px 6px;
+    display:flex; flex-wrap:wrap; gap:14px; align-items:center; justify-content:space-between;
+  }
+  .tabs{display:flex; gap:10px; flex-wrap:wrap;}
+  .mc-btn{
+    font-family:'Press Start 2P',monospace; font-size:11px; color:#fff;
+    background:linear-gradient(#a0a0a0,#6f6f6f 45%,#5a5a5a);
+    border:3px solid #000; padding:13px 15px; cursor:pointer;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.55), inset -2px -2px 0 rgba(0,0,0,.45);
+    text-shadow:2px 2px 0 rgba(0,0,0,.5);
+    transition:filter .1s, transform .06s;
+  }
+  .mc-btn:hover{filter:brightness(1.18); color:var(--gold);}
+  .mc-btn:active{transform:translateY(2px);}
+  .mc-btn.on{
+    background:linear-gradient(#7ed14f,#4a8f1f 45%,#3c7518); color:#fff;
+  }
+  .search{
+    font-family:'VT323',monospace; font-size:23px; color:#fff;
+    background:#000; border:3px solid #a0a0a0; padding:9px 14px;
+    width:min(300px,100%); outline:none;
+    box-shadow:inset 0 0 0 2px #373737;
+  }
+  .search:focus{border-color:#fff;}
+  .search::placeholder{color:#7a7a7a;}
+
+  /* ---------- cards: inventory GUI panels ---------- */
+  .grid{
+    position:relative; z-index:2; max-width:1060px; margin:0 auto;
+    padding:26px 16px 90px; display:grid; gap:24px;
+    grid-template-columns:repeat(auto-fill,minmax(300px,1fr));
+  }
+  .card{
+    background:var(--panel); color:var(--ink); position:relative; padding:18px;
+    border:4px solid #000;
+    box-shadow:inset 3px 3px 0 #ffffff, inset -3px -3px 0 #555555, 0 8px 0 rgba(0,0,0,.45);
+    transition:transform .15s cubic-bezier(.2,1.6,.4,1), box-shadow .15s;
+    animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;
+  }
+  @keyframes pop{from{opacity:0; transform:translateY(28px) scale(.94)}to{opacity:1; transform:none}}
+  .card:hover{
+    transform:translateY(-8px) rotate(-.6deg);
+    box-shadow:inset 3px 3px 0 #ffffff, inset -3px -3px 0 #555555,
+               0 16px 0 rgba(0,0,0,.45), 0 0 30px rgba(106,190,48,.55);
+  }
+  .card .badge{
+    position:absolute; top:-14px; right:12px; font-family:'Press Start 2P',monospace;
+    font-size:9px; padding:7px 9px; color:#fff; background:#7a4fd0;
+    border:3px solid #000; transform:rotate(3deg); text-shadow:2px 2px 0 rgba(0,0,0,.5);
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.4), inset -2px -2px 0 rgba(0,0,0,.4);
+  }
+  .card .badge.vr{background:#1f8f8f;}
+  .card .badge.mod{background:#c24f9e;}
+  .icon{
+    width:76px; height:76px; margin-bottom:14px; background:var(--slot);
+    border:3px solid; border-color:#373737 #ffffff #ffffff #373737;
+    display:grid; place-items:center;
+    transition:transform .2s cubic-bezier(.2,2,.4,1);
+  }
+  .card:hover .icon{transform:translateY(-5px) rotate(-4deg) scale(1.08);}
+  .icon canvas{width:60px; height:60px;}
+  .card h3{font-family:'Press Start 2P',monospace; font-size:14px; line-height:1.55; margin-bottom:8px; color:#2b2b2b;}
+  .card p{color:var(--dim); font-size:20px; line-height:1.25; min-height:50px;}
+  .meta{display:flex; gap:14px; color:#5a5a5a; font-size:19px; margin:12px 0 16px; flex-wrap:wrap;}
+  .meta span::before{content:"▸ "; color:var(--grass-dark);}
+  .dl{
+    font-family:'Press Start 2P',monospace; font-size:12px; width:100%; color:#fff;
+    background:linear-gradient(#7ed14f,#4a8f1f 45%,#3c7518);
+    border:3px solid #000; padding:15px; cursor:pointer; position:relative; overflow:hidden;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.5), inset -2px -2px 0 rgba(0,0,0,.45);
+    text-shadow:2px 2px 0 rgba(0,0,0,.5);
+    transition:filter .1s, transform .06s;
+  }
+  .dl:hover{filter:brightness(1.15); color:var(--gold);}
+  .dl:active{transform:translateY(2px);}
+  .dl .fill{
+    position:absolute; inset:0; width:0%;
+    background:repeating-linear-gradient(90deg, rgba(255,255,255,.4) 0 10px, transparent 10px 20px);
+    pointer-events:none;
+  }
+  .dl span{position:relative; z-index:1;}
+  .empty{
+    grid-column:1/-1; text-align:center; color:#fff; font-size:27px; padding:50px 0;
+    text-shadow:2px 2px 0 rgba(0,0,0,.6);
+  }
+
+  /* ---------- footer ---------- */
+  footer{position:relative; z-index:2; text-align:center; padding:0 16px 36px; color:#f0e2cc; font-size:20px; text-shadow:2px 2px 0 rgba(0,0,0,.6);}
+  footer .heart{color:var(--red); display:inline-block; animation:beat 1s infinite;}
+  @keyframes beat{0%,100%{transform:scale(1)}30%{transform:scale(1.35)}}
+  .hotbar{display:flex; gap:4px; justify-content:center; margin:18px auto 6px; width:fit-content;
+    background:rgba(0,0,0,.35); padding:4px; border:3px solid #000;}
+  .hotbar .slot{width:44px; height:44px; background:var(--slot);
+    border:3px solid; border-color:#373737 #ffffff #ffffff #373737; display:grid; place-items:center;}
+  .hotbar .slot.sel{outline:3px solid #fff; outline-offset:-3px;}
+  .hotbar canvas{width:34px; height:34px;}
+
+  /* ---------- fx ---------- */
+  .particle{position:fixed; z-index:50; pointer-events:none;}
+  .toast{
+    position:fixed; left:50%; bottom:28px; transform:translate(-50%,90px); z-index:60;
+    font-family:'Press Start 2P',monospace; font-size:12px; color:#fff;
+    background:rgba(0,0,0,.82); border:3px solid #5000ff; padding:15px 18px;
+    box-shadow:0 0 0 3px rgba(16,0,16,.9); text-shadow:2px 2px 0 rgba(0,0,0,.6);
+    transition:transform .3s cubic-bezier(.2,1.8,.4,1); max-width:92vw; text-align:center;
+  }
+  .toast.show{transform:translate(-50%,0);}
+  .mute{
+    position:fixed; top:14px; right:14px; z-index:60; font-family:'Press Start 2P',monospace;
+    font-size:10px; color:#fff; cursor:pointer; padding:11px;
+    background:linear-gradient(#a0a0a0,#6f6f6f 45%,#5a5a5a); border:3px solid #000;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.55), inset -2px -2px 0 rgba(0,0,0,.45);
+    text-shadow:2px 2px 0 rgba(0,0,0,.5);
+  }
+  .mute:hover{color:var(--gold);}
+  /* ---------- interactive extras ---------- */
+  #night{position:fixed; inset:0; z-index:30; pointer-events:none; opacity:0;
+    background:linear-gradient(rgba(8,10,40,.55),rgba(8,10,40,.72)); transition:opacity 1.2s;}
+  body.night #night{opacity:1;}
+  #stars{position:fixed; inset:0; z-index:31; pointer-events:none; opacity:0; transition:opacity 1.2s;}
+  body.night #stars{opacity:1;}
+  .xp-wrap{position:fixed; left:50%; bottom:10px; transform:translateX(-50%); z-index:55;
+    width:min(420px,86vw); text-align:center; pointer-events:none;}
+  .xp-level{font-family:'Press Start 2P',monospace; font-size:13px; color:#7ed14f;
+    text-shadow:2px 2px 0 #000; margin-bottom:4px;}
+  .xp-bar{height:12px; background:rgba(0,0,0,.65); border:3px solid #000; position:relative;}
+  .xp-fill{height:100%; width:0%; background:repeating-linear-gradient(90deg,#7ed14f 0 8px,#5aa828 8px 16px);
+    transition:width .35s cubic-bezier(.2,1.4,.4,1);}
+  .crack{position:fixed; z-index:45; width:64px; height:64px; pointer-events:none;}
+  .drop{position:fixed; z-index:46; width:40px; height:40px; pointer-events:none;}
+  .creeper{position:fixed; bottom:64px; z-index:48; width:54px; height:108px; cursor:pointer;
+    transition:transform .15s;}
+  .creeper canvas{width:100%; height:100%;}
+  .chat{position:fixed; left:12px; bottom:44px; z-index:58; width:min(340px,80vw);}
+  .chat-log{font-size:19px; color:#fff; text-shadow:2px 2px 0 rgba(0,0,0,.7);
+    background:rgba(0,0,0,.35); padding:6px 10px; margin-bottom:6px; display:none;}
+  .chat-log div{margin:2px 0;}
+  .chat input{width:100%; font-family:'VT323',monospace; font-size:21px; color:#fff;
+    background:rgba(0,0,0,.55); border:3px solid #a0a0a0; padding:7px 10px; outline:none;}
+  .chat input::placeholder{color:#9a9a9a;}
+  .daynight{position:fixed; top:14px; left:14px; z-index:60; font-family:'Press Start 2P',monospace;
+    font-size:10px; color:#fff; cursor:pointer; padding:11px;
+    background:linear-gradient(#a0a0a0,#6f6f6f 45%,#5a5a5a); border:3px solid #000;
+    box-shadow:inset 2px 2px 0 rgba(255,255,255,.55), inset -2px -2px 0 rgba(0,0,0,.45);
+    text-shadow:2px 2px 0 rgba(0,0,0,.5);}
+  .daynight:hover{color:var(--gold);}
+  @keyframes shake{0%,100%{transform:translate(0,0)}20%{transform:translate(-9px,5px)}
+    40%{transform:translate(8px,-6px)}60%{transform:translate(-6px,-4px)}80%{transform:translate(6px,4px)}}
+  body.shaking{animation:shake .45s;}
+  @media (max-width:560px){ .controls{justify-content:center;} .search{width:100%;} }
+</style>
+</head>
+<body>
+
+<button class="mute" id="muteBtn">SOUND: ON</button>
+<button class="daynight" id="dayNightBtn">☀ DAY</button>
+<div id="night"></div>
+<canvas id="stars"></canvas>
+
+<div class="xp-wrap">
+  <div class="xp-level" id="xpLevel">LVL 0</div>
+  <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+</div>
+
+<div class="chat">
+  <div class="chat-log" id="chatLog"></div>
+  <input id="chatInput" type="text" placeholder="press T to chat — try /help" autocomplete="off">
+</div>
+
+<header>
+  <canvas id="turf"></canvas>
+  <div class="logo-wrap">
+    <div class="logo"><span class="fresh">FRESH</span>TURF</div>
+    <div class="splash" id="splash">100% fresh!</div>
+  </div>
+  <p class="tagline">quest apps · <b>vr ports</b> · mods — fresh off the turf</p>
+  <canvas class="slime" id="slime" width="18" height="15" title="poke him"></canvas>
+</header>
+
+<div class="controls">
+  <div class="tabs" id="tabs">
+    <button class="mc-btn on" data-cat="all">ALL</button>
+    <button class="mc-btn" data-cat="app">APPS</button>
+    <button class="mc-btn" data-cat="vr">VR PORTS</button>
+    <button class="mc-btn" data-cat="mod">MODS</button>
+  </div>
+  <input class="search" id="search" type="text" placeholder="search the turf...">
+</div>
+
+<main class="grid" id="grid"></main>
+
+<footer>
+  <div class="hotbar" id="hotbar"></div>
+  grown with <span class="heart">♥</span> by vav · finndafish28<br>
+  <span>psst — try the konami code</span>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= DATA — edit this list to add your stuff =================
+   cat: "app" | "vr" | "mod"     icon: which pixel sprite to draw
+   url: download link (APK / zip / release page) — "#" = placeholder          */
+const ITEMS = [
+  { name:"Sample Quest App", cat:"app", icon:"headset", size:"84 MB", ver:"v1.0",
+    desc:"Placeholder card. Swap in your real app, its size, and a download link.", url:"#" },
+  { name:"Sample VR Port", cat:"vr", icon:"portal", size:"412 MB", ver:"v0.9",
+    desc:"A flat game dragged kicking and screaming into VR. Placeholder text.", url:"#" },
+  { name:"Sample Mod", cat:"mod", icon:"wrench", size:"3 MB", ver:"v2.1",
+    desc:"Mods, tweaks and cheat menus live here. Placeholder text.", url:"#" },
+  { name:"Another App", cat:"app", icon:"flask", size:"27 MB", ver:"v1.4",
+    desc:"Cards pop in, bounce on hover, and burst into pixels when you click.", url:"#" },
+  { name:"Another Port", cat:"vr", icon:"ghost", size:"1.2 GB", ver:"v0.3",
+    desc:"Filter with the tabs up top or search. Placeholder text.", url:"#" },
+  { name:"Another Mod", cat:"mod", icon:"sword", size:"9 MB", ver:"v3.0",
+    desc:"Download buttons fake a progress bar until you wire real links.", url:"#" },
+];
+
+/* ================= dirt background tile (generated pixel texture) ================= */
+(function dirtBG(){
+  const c = document.createElement('canvas'); c.width = c.height = 16;
+  const x = c.getContext('2d');
+  const shades = ['#8a5a33','#7c4f2a','#96653a','#6b4423','#a8743f','#5d3a1e'];
+  let seed = 1337;
+  const rnd = () => (seed = (seed*16807) % 2147483647) / 2147483647;
+  for(let j=0;j<16;j++) for(let i=0;i<16;i++){
+    const r = rnd();
+    x.fillStyle = r<.1 ? shades[5] : r<.28 ? shades[3] : r<.5 ? shades[1]
+                : r<.72 ? shades[0] : r<.9 ? shades[2] : shades[4];
+    x.fillRect(i,j,1,1);
+  }
+  // a few chunky 2x2 clumps like real dirt texture
+  for(let n=0;n<7;n++){
+    x.fillStyle = shades[Math.floor(rnd()*shades.length)];
+    x.fillRect(Math.floor(rnd()*15), Math.floor(rnd()*15), 2, 2);
+  }
+  document.body.style.backgroundImage = `url(${c.toDataURL()})`;
+  document.body.style.backgroundSize = '64px 64px';
+})();
+
+/* ================= pixel sprites ================= */
+const PAL = {g:'#5fbf3f',G:'#3e8f27',y:'#ffd23f',c:'#4fe3d0',w:'#ffffff',k:'#141414',
+             r:'#ff5252',p:'#ff9de2',o:'#ff9f43',b:'#4a7dd6',s:'#c0c8d8',d:'#6b4423'};
+const SPRITES = {
+  headset:["................","....kkkkkkkk....","..kkwwwwwwwwkk..",".kwwkkkkkkkkwwk.",".kwkcckkkkcckwk.",".kwkcckkkkcckwk.",".kwwkkkkkkkkwwk.","..kkwwwwwwwwkk..","....kk....kk....","................"],
+  portal:[".....cccccc.....","...cc......cc...","..c...pppp...c..",".c..pp....pp..c.",".c.p..cccc..p.c.",".c.p.c....c.p.c.",".c..pp....pp..c.","..c...pppp...c..","...cc......cc...",".....cccccc....."],
+  wrench:["..........kkkk..",".........kssssk.","........kssk....",".......ksk......","......ksk.......",".....ksk........","....ksk.........","...ksk..........","..ksk...........",".kkk............"],
+  flask:["......kkkk......","......kwwk......","......kwwk......",".....kwwwwk.....","....kwccccwk....","...kwccccccwk...","..kwccwccccccwk.","..kcccccccccck..","...kkkkkkkkkk...","................"],
+  ghost:[".....wwwwww.....","...wwwwwwwwww...","..wwwwwwwwwwww..","..wwkkwwwwkkww..","..wwkkwwwwkkww..","..wwwwwwwwwwww..","..wwwwkkkkwwww..","..wwwwwwwwwwww..","..ww.ww..ww.ww..","................"],
+  sword:["..............ww",".............wsw","............wsw.","...........wsw..","..y.......wsw...",".yyy.....wsw....","..y.y...wsw.....","....y.ywsw......",".....yyw........","......y........."],
+  pick:["...dddddddd.....",".dd..........dd.","d....dddd....d..",".....d..d.......",".....d..d.......",".....d..d.......",".....d..d.......",".....dddd.......","................","................"],
+  heart:["................",".rr..rr.........","rrrrrrrr........","rrrrrrrr........",".rrrrrr.........","..rrrr..........","...rr...........","................","................","................"]
+};
+function drawSprite(cv, name){
+  const map = SPRITES[name] || SPRITES.headset;
+  const ctx = cv.getContext('2d');
+  cv.width = 16; cv.height = 10;
+  map.forEach((row,y)=>[...row].forEach((ch,x)=>{
+    if(PAL[ch]){ ctx.fillStyle = PAL[ch]; ctx.fillRect(x,y,1,1); }
+  }));
+}
+
+/* ================= splash text (MC title screen style) ================= */
+const SPLASHES = ["100% fresh!","Now with more turf!","Punch trees, get apps!",
+  "Quest compatible!","Also try the game hub!","Mods included!",
+  "Diamonds not included","Freshly mowed!","Creeper? Aw man",
+  "100% organic pixels!","Slime approved!","Now in VR!"];
+const splashEl = document.getElementById('splash');
+function newSplash(){ splashEl.textContent = SPLASHES[Math.floor(Math.random()*SPLASHES.length)]; }
+newSplash(); setInterval(newSplash, 6000);
+splashEl.style.pointerEvents = 'auto'; splashEl.style.cursor = 'pointer';
+splashEl.onclick = () => { newSplash(); blip(990,.08); };
+
+/* ================= sound ================= */
+let audioCtx = null, muted = false;
+function blip(freq, dur=0.07, type='square', vol=0.05){
+  if(muted) return;
+  try{
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = type; o.frequency.value = freq;
+    g.gain.setValueAtTime(vol, audioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+    o.connect(g).connect(audioCtx.destination);
+    o.start(); o.stop(audioCtx.currentTime + dur);
+  }catch(e){}
+}
+const jingle = () => [523,659,784,1047].forEach((f,i)=>setTimeout(()=>blip(f,.12),i*90));
+document.getElementById('muteBtn').onclick = e => {
+  muted = !muted;
+  e.target.textContent = muted ? 'SOUND: OFF' : 'SOUND: ON';
+  if(!muted) blip(880);
+};
+
+/* ================= toast (MC tooltip style) ================= */
+let toastTimer;
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2600);
+}
+
+/* ================= particles ================= */
+const BURST_COLORS = ['#6abe30','#8fe06a','#8a5a33','#a8743f','#ffd23f','#ffffff'];
+function burst(x, y, n=16){
+  for(let i=0;i<n;i++){
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = 4 + Math.random()*8;
+    p.style.cssText = `left:${x}px;top:${y}px;width:${s}px;height:${s}px;background:${BURST_COLORS[i%BURST_COLORS.length]}`;
+    document.body.appendChild(p);
+    const ang = Math.random()*Math.PI*2, v = 60 + Math.random()*170;
+    const dx = Math.cos(ang)*v, dy = Math.sin(ang)*v - 90;
+    p.animate([
+      {transform:'translate(0,0) rotate(0deg)', opacity:1},
+      {transform:`translate(${dx}px,${dy+260}px) rotate(${Math.random()*540-270}deg)`, opacity:0}
+    ], {duration:650+Math.random()*450, easing:'cubic-bezier(.2,.8,.4,1)'}).onfinish = ()=>p.remove();
+  }
+}
+document.addEventListener('click', e => burst(e.clientX, e.clientY, 10));
+
+/* ================= cards ================= */
+const grid = document.getElementById('grid');
+const CAT_LABEL = {app:'APP', vr:'VR PORT', mod:'MOD'};
+let activeCat = 'all', query = '';
+
+function render(){
+  const list = ITEMS.filter(it =>
+    (activeCat==='all' || it.cat===activeCat) &&
+    (it.name+' '+it.desc).toLowerCase().includes(query));
+  grid.innerHTML = list.length ? '' :
+    '<div class="empty">🌱 nothing sprouting here... try another search</div>';
+  list.forEach((it,i)=>{
+    const card = document.createElement('article');
+    card.className = 'card';
+    card.style.animationDelay = (i*70)+'ms';
+    card.innerHTML = `
+      <div class="badge ${it.cat}">${CAT_LABEL[it.cat]}</div>
+      <div class="icon"><canvas></canvas></div>
+      <h3>${it.name}</h3><p>${it.desc}</p>
+      <div class="meta"><span>${it.size}</span><span>${it.ver}</span></div>
+      <button class="dl"><div class="fill"></div><span>⬇ DOWNLOAD</span></button>`;
+    drawSprite(card.querySelector('canvas'), it.icon);
+    card.addEventListener('mouseenter', ()=>blip(660,.04,'square',.02));
+    card.querySelector('.dl').onclick = e => download(e, it);
+    grid.appendChild(card);
+  });
+}
+function download(e, it){
+  const btn = e.currentTarget, fill = btn.querySelector('.fill'), label = btn.querySelector('span');
+  if(btn.dataset.busy) return;
+  btn.dataset.busy = 1;
+  let pct = 0;
+  label.textContent = 'DOWNLOADING... 0%';
+  const tick = setInterval(()=>{
+    pct = Math.min(100, pct + 4 + Math.random()*11);
+    fill.style.width = pct + '%';
+    label.textContent = 'DOWNLOADING... ' + Math.floor(pct) + '%';
+    blip(300 + pct*6, .03, 'square', .025);
+    if(pct >= 100){
+      clearInterval(tick);
+      label.textContent = '✔ GOT IT!';
+      jingle(); gainXP(10);
+      const r = btn.getBoundingClientRect();
+      burst(r.left + r.width/2, r.top, 30);
+      if(it.url && it.url !== '#'){
+        toast('starting download: ' + it.name);
+        setTimeout(()=>{ window.location.href = it.url; }, 450);
+      } else {
+        toast(it.name + ' — placeholder, no link wired yet!');
+      }
+      setTimeout(()=>{ fill.style.width='0%'; label.textContent='⬇ DOWNLOAD'; delete btn.dataset.busy; }, 2200);
+    }
+  }, 90);
+}
+document.getElementById('tabs').addEventListener('click', e=>{
+  const tab = e.target.closest('.mc-btn'); if(!tab) return;
+  document.querySelectorAll('#tabs .mc-btn').forEach(t=>t.classList.remove('on'));
+  tab.classList.add('on');
+  activeCat = tab.dataset.cat;
+  blip(520); render();
+});
+document.getElementById('search').addEventListener('input', e=>{
+  query = e.target.value.trim().toLowerCase(); render();
+});
+render();
+
+/* ================= hotbar ================= */
+const hotbar = document.getElementById('hotbar');
+['sword','pick','flask','headset','ghost','heart','portal','wrench','sword'].forEach((icon,i)=>{
+  const slot = document.createElement('div');
+  slot.className = 'slot' + (i===0 ? ' sel' : '');
+  slot.innerHTML = '<canvas></canvas>';
+  drawSprite(slot.querySelector('canvas'), icon);
+  slot.onclick = e => {
+    document.querySelectorAll('.hotbar .slot').forEach(s=>s.classList.remove('sel'));
+    slot.classList.add('sel'); blip(740,.05);
+    burst(e.clientX, e.clientY, 12);
+  };
+  hotbar.appendChild(slot);
+});
+addEventListener('keydown', e=>{
+  const n = parseInt(e.key);
+  if(n>=1 && n<=9) document.querySelectorAll('.hotbar .slot')[n-1]?.click();
+});
+
+/* ================= grass header strip ================= */
+const turf = document.getElementById('turf'), tctx = turf.getContext('2d');
+const PX = 6;
+let blades = [];
+function sizeTurf(){
+  turf.width = turf.offsetWidth; turf.height = turf.offsetHeight;
+  blades = [];
+  for(let x=0; x<turf.width; x+=PX)
+    blades.push({x, h: 3+Math.random()*6, ph: Math.random()*Math.PI*2,
+                 c: ['#6abe30','#8fe06a','#4a8f1f'][Math.floor(Math.random()*3)]});
+}
+function drawTurf(t){
+  const W = turf.width, H = turf.height;
+  tctx.clearRect(0,0,W,H);
+  // grass fills the top of the header, jagged bottom edge bleeding into dirt
+  const base = H * 0.66;
+  for(let x=0; x<W; x+=PX){
+    const depth = base + Math.floor(Math.abs(Math.sin(x*.045))*3)*PX + (Math.sin(x*3.7)>.6?PX:0);
+    for(let y=0; y<depth; y+=PX){
+      const r = Math.sin(x*12.9898 + y*78.233) * 43758.5453;
+      const f = r - Math.floor(r);
+      const edge = y > depth - PX*2;
+      tctx.fillStyle = edge ? (f<.4?'#4a8f1f':'#3c7518')
+                            : (f<.22?'#7ed14f':f<.58?'#6abe30':f<.85?'#5aa828':'#4a8f1f');
+      tctx.fillRect(x,y,PX,PX);
+    }
+  }
+  // lighter grass lip along the very top
+  tctx.fillStyle = '#9be86e';
+  tctx.fillRect(0,0,W,PX/2+2);
+  // grass tufts sprouting along the jagged edge, swaying
+  blades.forEach(b=>{
+    const depth = base + Math.floor(Math.abs(Math.sin(b.x*.045))*3)*PX;
+    const sway = Math.round(Math.sin(t/600 + b.ph)*2);
+    tctx.fillStyle = b.c;
+    for(let i=0;i<b.h;i++)
+      tctx.fillRect(b.x + Math.round(sway*i/b.h), depth + i*3, 3, 3);
+  });
+  // pixel flowers dotted in the grass
+  for(let x=50; x<W; x+=190){
+    const fx = x + Math.sin(x)*30, fy = 26 + Math.abs(Math.sin(x*1.3))*40;
+    tctx.fillStyle = '#3c7518'; tctx.fillRect(fx+3,fy+6,3,10);
+    tctx.fillStyle = ['#ff9de2','#ffd23f','#ffffff'][(x/190|0)%3];
+    tctx.fillRect(fx,fy,9,9);
+    tctx.fillStyle = '#ffd23f'; tctx.fillRect(fx+3,fy+3,3,3);
+  }
+  requestAnimationFrame(drawTurf);
+}
+sizeTurf(); addEventListener('resize', sizeTurf);
+requestAnimationFrame(drawTurf);
+
+/* ================= slime buddy ================= */
+const slime = document.getElementById('slime'), sctx = slime.getContext('2d');
+const SLIME = [
+"..................",
+".....gggggggg.....",
+"...gggggggggggg...",
+"..gggggggggggggg..",
+".gggwwggggggwwggg.",
+".ggwwwwggggwwwwgg.",
+".gggwwggggggwwggg.",
+".gggggggggggggggg.",
+".ggggggkkkkgggggg.",
+"..gggggggggggggg..",
+"...GGGGGGGGGGGG...",
+".................."];
+SLIME.forEach((row,y)=>[...row].forEach((ch,x)=>{
+  const c = {g:'#6abe30',G:'#4a8f1f',w:'#fff',k:'#141414'}[ch];
+  if(c){ sctx.fillStyle=c; sctx.fillRect(x,y+2,1,1); }
+}));
+let slimeX = 8, slimeDir = 1, hops = 0;
+setInterval(()=>{
+  slimeX += slimeDir * (1.5 + Math.random()*2);
+  if(slimeX > 88) slimeDir = -1;
+  if(slimeX < 3)  slimeDir = 1;
+  slime.style.left = slimeX + '%';
+  slime.style.bottom = (6 + Math.abs(Math.sin(Date.now()/180))*16) + 'px';
+}, 50);
+slime.onclick = e => {
+  hops++; blip(400 + hops*40, .09, 'sine', .07); gainXP(2);
+  burst(e.clientX, e.clientY, 18);
+  if(hops === 10) toast('the slime trusts you now. 🟢');
+  if(hops === 25) toast('ok he is dizzy. mercy.');
+};
+
+/* ================= XP + levels ================= */
+let xp = 0, level = 0, mined = 0;
+const xpFill = document.getElementById('xpFill'), xpLevel = document.getElementById('xpLevel');
+function gainXP(n){
+  xp += n;
+  const need = 30 + level*25;
+  if(xp >= need){
+    xp -= need; level++;
+    xpLevel.textContent = 'LVL ' + level;
+    jingle(); toast('⬆ LEVEL UP! You are now level ' + level);
+    burst(innerWidth/2, innerHeight-60, 36);
+  }
+  xpFill.style.width = Math.min(100, xp/(30+level*25)*100) + '%';
+}
+
+/* ================= mine the dirt ================= */
+const crackSpots = new Map();
+const DROP_ICONS = ['sword','flask','ghost','heart','portal','wrench','headset'];
+function drawCracks(cv, stage){
+  cv.width = cv.height = 16;
+  const x = cv.getContext('2d');
+  x.strokeStyle = 'rgba(0,0,0,.85)'; x.lineWidth = 1;
+  const lines = [[8,8,3,2],[8,8,13,3],[8,8,2,12],[8,8,14,13],[8,8,8,1],[8,8,1,7],[8,8,15,8],[8,8,6,15]];
+  lines.slice(0, stage*3).forEach(([a,b,c,d])=>{ x.beginPath(); x.moveTo(a,b); x.lineTo(c,d); x.stroke(); });
+}
+document.addEventListener('click', e=>{
+  if(e.target.closest('button,input,.card,.slime,.creeper,.hotbar,.chat,.splash,header,footer')) return;
+  const gx = Math.floor(e.clientX/64), gy = Math.floor((e.clientY+scrollY)/64);
+  const key = gx+','+gy;
+  const stage = (crackSpots.get(key)?.stage || 0) + 1;
+  blip(140 + stage*60, .06, 'triangle', .09);
+  let spot = crackSpots.get(key);
+  if(!spot){
+    const cv = document.createElement('canvas');
+    cv.className = 'crack';
+    cv.style.left = (gx*64)+'px'; cv.style.top = (gy*64-scrollY)+'px';
+    document.body.appendChild(cv);
+    spot = {stage:0, el:cv};
+    crackSpots.set(key, spot);
+    setTimeout(()=>{ spot.el.remove(); crackSpots.delete(key); }, 6000);
+  }
+  spot.stage = stage;
+  spot.el.style.top = (gy*64-scrollY)+'px';
+  drawCracks(spot.el, stage);
+  if(stage >= 3){
+    spot.el.remove(); crackSpots.delete(key);
+    mined++; gainXP(6);
+    burst(e.clientX, e.clientY, 22);
+    blip(90,.15,'triangle',.12);
+    const drop = document.createElement('canvas');
+    drop.className = 'drop';
+    drop.style.left = (e.clientX-20)+'px'; drop.style.top = (e.clientY-20)+'px';
+    document.body.appendChild(drop);
+    drawSprite(drop, DROP_ICONS[Math.floor(Math.random()*DROP_ICONS.length)]);
+    drop.animate([
+      {transform:'translateY(0) scale(1)', opacity:1},
+      {transform:'translateY(-70px) scale(1.25) rotate(-8deg)', opacity:1, offset:.55},
+      {transform:'translateY(10px) scale(.6)', opacity:0}
+    ], {duration:900, easing:'ease-out'}).onfinish = ()=>drop.remove();
+    if(mined === 5) toast('⛏ 5 blocks mined. The turf provides.');
+    if(mined === 15) toast('⛏ 15 blocks! Certified turf miner.');
+  }
+});
+
+/* ================= creeper events ================= */
+const CREEPER = [
+"..gggggggg..",".gggggggggg.","ggkkkggkkkgg","ggkkkggkkkgg","ggggkkgggggg",
+"ggggkkkkgggg","ggggkkkkgggg",".gggggggggg.","..gg....gg..","..gg....gg..",
+"..gg....gg..",".ggg....ggg."];
+let creeperAlive = false;
+function summonCreeper(){
+  if(creeperAlive) return;
+  creeperAlive = true;
+  const el = document.createElement('div');
+  el.className = 'creeper';
+  el.innerHTML = '<canvas width="12" height="12"></canvas>';
+  const x = el.querySelector('canvas').getContext('2d');
+  CREEPER.forEach((row,j)=>[...row].forEach((ch,i)=>{
+    if(ch==='g'){ x.fillStyle = (i+j)%3 ? '#4caf2e' : '#3c8f22'; x.fillRect(i,j,1,1); }
+    if(ch==='k'){ x.fillStyle = '#101010'; x.fillRect(i,j,1,1); }
+  }));
+  let cx = Math.random() < .5 ? -70 : innerWidth + 20;
+  const dir = cx < 0 ? 1 : -1;
+  el.style.left = cx + 'px';
+  document.body.appendChild(el);
+  toast('💚 a creeper approaches... bonk it!');
+  let fuse = 0, dead = false;
+  const walk = setInterval(()=>{
+    if(dead) return;
+    cx += dir * 2.2;
+    el.style.left = cx + 'px';
+    el.style.transform = `translateY(${Math.abs(Math.sin(Date.now()/160))*5}px)`;
+    fuse++;
+    if(fuse > 260){ explode(); }
+    if(cx < -90 || cx > innerWidth + 40){ cleanup(); }
+  }, 40);
+  function cleanup(){ dead = true; clearInterval(walk); el.remove(); creeperAlive = false; }
+  function explode(){
+    const r = el.getBoundingClientRect();
+    burst(r.left+27, r.top+50, 60);
+    blip(60,.5,'sawtooth',.16);
+    document.body.classList.add('shaking');
+    setTimeout(()=>document.body.classList.remove('shaking'), 500);
+    toast('💥 BOOM. The turf survives. Barely.');
+    cleanup();
+  }
+  el.onclick = e => {
+    e.stopPropagation();
+    const r = el.getBoundingClientRect();
+    burst(r.left+27, r.top+40, 30);
+    blip(200,.12,'square',.1); gainXP(15);
+    toast('👊 creeper bonked! +15 XP');
+    cleanup();
+  };
+}
+setTimeout(summonCreeper, 25000);
+setInterval(()=>{ if(Math.random()<.5) summonCreeper(); }, 70000);
+
+/* ================= day / night ================= */
+const starsCv = document.getElementById('stars'), stx = starsCv.getContext('2d');
+function drawStars(){
+  starsCv.width = innerWidth; starsCv.height = innerHeight;
+  for(let i=0;i<160;i++){
+    stx.fillStyle = Math.random()<.85 ? '#ffffff' : '#bcd6ff';
+    stx.globalAlpha = .4 + Math.random()*.6;
+    const s = Math.random()<.85 ? 2 : 3;
+    stx.fillRect(Math.random()*starsCv.width, Math.random()*starsCv.height*.8, s, s);
+  }
+  // pixel moon
+  stx.globalAlpha = 1; stx.fillStyle = '#f4f6e8';
+  const mx = starsCv.width-130, my = 60;
+  stx.fillRect(mx,my,44,44);
+  stx.fillStyle = 'rgba(0,0,0,.12)';
+  stx.fillRect(mx+8,my+10,10,10); stx.fillRect(mx+26,my+24,12,12); stx.fillRect(mx+12,my+30,7,7);
+}
+drawStars(); addEventListener('resize', drawStars);
+const dnBtn = document.getElementById('dayNightBtn');
+function setNight(on){
+  document.body.classList.toggle('night', on);
+  dnBtn.textContent = on ? '☾ NIGHT' : '☀ DAY';
+  blip(on ? 392 : 784, .12, 'sine', .07);
+}
+dnBtn.onclick = () => setNight(!document.body.classList.contains('night'));
+
+/* ================= chat + commands ================= */
+const chatInput = document.getElementById('chatInput'), chatLog = document.getElementById('chatLog');
+function chatSay(msg){
+  chatLog.style.display = 'block';
+  const d = document.createElement('div'); d.textContent = msg;
+  chatLog.appendChild(d);
+  while(chatLog.children.length > 5) chatLog.firstChild.remove();
+  clearTimeout(chatSay.t);
+  chatSay.t = setTimeout(()=>chatLog.style.display='none', 9000);
+}
+addEventListener('keydown', e=>{
+  if((e.key==='t' || e.key==='T') && document.activeElement !== chatInput &&
+     document.activeElement.tagName !== 'INPUT'){
+    e.preventDefault(); chatInput.focus();
+  }
+});
+chatInput.addEventListener('keydown', e=>{
+  if(e.key !== 'Enter') return;
+  const raw = chatInput.value.trim(); chatInput.value = '';
+  if(!raw) return;
+  chatSay('<vav> ' + raw);
+  const cmd = raw.toLowerCase();
+  if(cmd === '/help') chatSay('commands: /time day · /time night · /summon creeper · /give xp · /rain · /blocks');
+  else if(cmd === '/time night'){ setNight(true); chatSay('Set the time to night'); }
+  else if(cmd === '/time day'){ setNight(false); chatSay('Set the time to day'); }
+  else if(cmd === '/summon creeper'){ summonCreeper(); chatSay('Summoned new Creeper'); }
+  else if(cmd === '/give xp'){ gainXP(20); chatSay('Gave 20 experience to vav'); }
+  else if(cmd === '/blocks') chatSay('Blocks mined this session: ' + mined);
+  else if(cmd === '/rain'){
+    chatSay('🌧 it starts raining pixels...');
+    for(let i=0;i<90;i++) setTimeout(()=>{
+      const p = document.createElement('div');
+      p.className = 'particle';
+      p.style.cssText = `left:${Math.random()*innerWidth}px;top:-10px;width:3px;height:14px;background:#6fb7ff`;
+      document.body.appendChild(p);
+      p.animate([{transform:'translateY(0)'},{transform:`translateY(${innerHeight+30}px)`}],
+        {duration:650+Math.random()*400, easing:'linear'}).onfinish = ()=>p.remove();
+    }, i*35);
+  }
+  else if(cmd.startsWith('/')) chatSay('Unknown command. Try /help');
+  else if(cmd.includes('creeper')) chatSay('aw man');
+  blip(600,.05);
+});
+
+/* ================= konami easter egg ================= */
+const KONAMI = ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];
+let kPos = 0;
+addEventListener('keydown', e=>{
+  kPos = (e.key === KONAMI[kPos]) ? kPos+1 : (e.key === KONAMI[0] ? 1 : 0);
+  if(kPos === KONAMI.length){
+    kPos = 0; jingle();
+    toast('🌱 TURF OVERDRIVE ACTIVATED 🌱');
+    for(let i=0;i<6;i++)
+      setTimeout(()=>burst(Math.random()*innerWidth, innerHeight*.3+Math.random()*200, 34), i*160);
+    document.body.animate(
+      [{filter:'hue-rotate(0deg)'},{filter:'hue-rotate(360deg)'}],
+      {duration:2400, easing:'ease-in-out'});
+  }
+});
+</script>
+</body>
+</html>
