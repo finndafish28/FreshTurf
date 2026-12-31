@@ -46,6 +46,11 @@
   .tagline b{color:var(--cyan); font-weight:normal;}
 
 
+  /* ---------- hero download ---------- */
+  .hero-dl{position:relative; z-index:2; max-width:640px; margin:0 auto; padding:30px 16px 2px; text-align:center;}
+  .hero-btn{font-size:15px; padding:22px 18px;}
+  .hero-note{color:#f0e2cc; font-size:20px; margin-top:12px; text-shadow:2px 2px 0 rgba(0,0,0,.6);}
+
   /* ---------- controls: MC buttons ---------- */
   .controls{
     position:relative; z-index:2; max-width:1060px; margin:0 auto; padding:28px 16px 6px;
@@ -227,6 +232,11 @@
   <canvas class="slime" id="slime" width="18" height="15" title="poke him"></canvas>
 </header>
 
+<div class="hero-dl">
+  <button class="dl hero-btn" id="appDl"><div class="fill"></div><span>⬇ DOWNLOAD THE FRESHTURF APP</span></button>
+  <p class="hero-note">one install · every app, port &amp; mod inside · Quest &amp; Android</p>
+</div>
+
 <div class="controls">
   <div class="tabs" id="tabs">
     <button class="mc-btn on" data-cat="all">ALL</button>
@@ -251,19 +261,12 @@
 /* ================= DATA — edit this list to add your stuff =================
    cat: "app" | "vr" | "mod"     icon: which pixel sprite to draw
    url: download link (APK / zip / release page) — "#" = placeholder          */
+const APP_URL = "https://github.com/finndafish28/FreshTurf/raw/main/FreshTurf.apk";
 const ITEMS = [
-  { name:"Sample Quest App", cat:"app", icon:"headset", size:"84 MB", ver:"v1.0",
-    desc:"Placeholder card. Swap in your real app, its size, and a download link.", url:"#" },
-  { name:"Sample VR Port", cat:"vr", icon:"portal", size:"412 MB", ver:"v0.9",
-    desc:"A flat game dragged kicking and screaming into VR. Placeholder text.", url:"#" },
-  { name:"Sample Mod", cat:"mod", icon:"wrench", size:"3 MB", ver:"v2.1",
-    desc:"Mods, tweaks and cheat menus live here. Placeholder text.", url:"#" },
-  { name:"Another App", cat:"app", icon:"flask", size:"27 MB", ver:"v1.4",
-    desc:"Cards pop in, bounce on hover, and burst into pixels when you click.", url:"#" },
-  { name:"Another Port", cat:"vr", icon:"ghost", size:"1.2 GB", ver:"v0.3",
-    desc:"Filter with the tabs up top or search. Placeholder text.", url:"#" },
-  { name:"Another Mod", cat:"mod", icon:"sword", size:"9 MB", ver:"v3.0",
-    desc:"Download buttons fake a progress bar until you wire real links.", url:"#" },
+  { name:"Wii Sports Resort 6DoF", cat:"vr", icon:"headset", size:"700 MB", ver:"v1.0",
+    desc:"The Wii classic, rebuilt for VR with full 6DoF motion controls. Swordplay hits different in a headset.", url:APP_URL },
+  { name:"More sprouting soon", cat:"app", icon:"flask", size:"—", ver:"",
+    desc:"New apps, ports and mods land in the FreshTurf app first. One install gets you everything.", url:APP_URL },
 ];
 
 /* ================= dirt background tile (generated pixel texture) ================= */
@@ -390,7 +393,7 @@ function render(){
       <div class="icon"><canvas></canvas></div>
       <h3>${it.name}</h3><p>${it.desc}</p>
       <div class="meta"><span>${it.size}</span><span>${it.ver}</span></div>
-      <button class="dl"><div class="fill"></div><span>⬇ DOWNLOAD</span></button>`;
+      <button class="dl"><div class="fill"></div><span>GET IT IN THE APP ⬇</span></button>`;
     drawSprite(card.querySelector('canvas'), it.icon);
     card.addEventListener('mouseenter', ()=>blip(660,.04,'square',.02));
     card.querySelector('.dl').onclick = e => download(e, it);
@@ -415,12 +418,12 @@ function download(e, it){
       const r = btn.getBoundingClientRect();
       burst(r.left + r.width/2, r.top, 30);
       if(it.url && it.url !== '#'){
-        toast('starting download: ' + it.name);
+        toast('downloading the FreshTurf app — ' + it.name + ' is inside!');
         setTimeout(()=>{ window.location.href = it.url; }, 450);
       } else {
         toast(it.name + ' — placeholder, no link wired yet!');
       }
-      setTimeout(()=>{ fill.style.width='0%'; label.textContent='⬇ DOWNLOAD'; delete btn.dataset.busy; }, 2200);
+      setTimeout(()=>{ fill.style.width='0%'; label.textContent = btn.id==='appDl' ? '⬇ DOWNLOAD THE FRESHTURF APP' : 'GET IT IN THE APP ⬇'; delete btn.dataset.busy; }, 2200);
     }
   }, 90);
 }
@@ -435,6 +438,8 @@ document.getElementById('search').addEventListener('input', e=>{
   query = e.target.value.trim().toLowerCase(); render();
 });
 render();
+document.getElementById('appDl').onclick = e =>
+  download(e, {name:'FreshTurf App', url:APP_URL});
 
 /* ================= hotbar ================= */
 const hotbar = document.getElementById('hotbar');
